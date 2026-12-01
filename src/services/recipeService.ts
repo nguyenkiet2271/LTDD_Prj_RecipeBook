@@ -48,3 +48,11 @@ export const createRecipe = async (
 export const deleteRecipe = async (id: string): Promise<void> => {
   await apiClient.delete(`/recipes?id=eq.${id}`);
 };
+
+// 6. Lấy danh sách món do chính người dùng đăng (cột recipes.author_id)
+export const getMyRecipes = async (userId: string): Promise<Recipe[]> => {
+  const response = await apiClient.get<Recipe[]>(
+    `/recipes?select=*&author_id=eq.${userId}&order=created_at.desc`
+  );
+  return response.data;
+};

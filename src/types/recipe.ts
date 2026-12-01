@@ -67,6 +67,7 @@ export type RootStackParamList = {
   CookingStep: { recipe: Recipe };
   CreateRecipe: undefined;
   Profile: undefined;
+  MyRecipes: undefined;
 };
 
 export type BottomTabParamList = {
