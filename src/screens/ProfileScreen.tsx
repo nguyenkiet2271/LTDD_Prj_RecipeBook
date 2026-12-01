@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ScrollView,
   useWindowDimensions,
@@ -34,7 +34,7 @@ import {
   Camera,
   Award,
 } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/recipe';
 import { useAppDispatch, useAppSelector } from '../redux/store';
@@ -60,17 +60,26 @@ export const ProfileScreen: React.FC = () => {
   const [myRecipeCount, setMyRecipeCount] = useState<number | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  // Đếm số món người dùng này đã đăng (lưu trong database)
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    countMyRecipes(user.id)
-      .then((n) => !cancelled && setMyRecipeCount(n))
-      .catch(() => !cancelled && setMyRecipeCount(0));
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
+  // Đếm số món người dùng này đã đăng (lưu trong database).
+  // Dùng useFocusEffect để số tự cập nhật khi quay lại từ màn tạo/xóa món.
+  useFocusEffect(
+    useCallback(() => {
+      if (!user) return;
+      let cancelled = false;
+      countMyRecipes(user.id)
+        .then((n) => !cancelled && setMyRecipeCount(n))
+        .catch(() => !cancelled && setMyRecipeCount(0));
+      return () => {
+        cancelled = true;
+      };
+    }, [user?.id])
+  );
+
+  // Màn Profile nằm ở stack gốc, còn Yêu thích / Đi chợ nằm TRONG MainTabs,
+  // nên phải đi qua MainTabs rồi chỉ định tab con.
+  const goToTab = (tab: 'FavoritesTab' | 'ShoppingTab') => {
+    navigation.navigate('MainTabs', { screen: tab } as any);
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -208,7 +217,7 @@ export const ProfileScreen: React.FC = () => {
           >
             <TouchableOpacity
               style={{ alignItems: 'center' }}
-              onPress={() => navigation.navigate('CreateRecipe')}
+              onPress={() => navigation.navigate('MyRecipes')}
             >
               <Text fontSize={16} fontWeight="800" color="#ea580c">
                 {myRecipeCount === null ? '…' : myRecipeCount}
@@ -222,7 +231,7 @@ export const ProfileScreen: React.FC = () => {
 
             <TouchableOpacity
               style={{ alignItems: 'center' }}
-              onPress={() => (navigation as any).navigate('FavoritesTab')}
+              onPress={() => goToTab('FavoritesTab')}
             >
               <XStack alignItems="center" gap={4}>
                 <Heart size={14} color="#e11d48" fill="#e11d48" />
@@ -239,7 +248,7 @@ export const ProfileScreen: React.FC = () => {
 
             <TouchableOpacity
               style={{ alignItems: 'center' }}
-              onPress={() => (navigation as any).navigate('ShoppingTab')}
+              onPress={() => goToTab('ShoppingTab')}
             >
               <XStack alignItems="center" gap={4}>
                 <ShoppingCart size={14} color="#ea580c" />
@@ -293,7 +302,7 @@ export const ProfileScreen: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
-            onPress={() => (navigation as any).navigate('FavoritesTab')}
+            onPress={() => goToTab('FavoritesTab')}
           >
             <XStack alignItems="center" gap={10}>
               <Heart size={18} color="#e11d48" />

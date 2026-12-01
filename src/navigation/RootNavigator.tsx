@@ -7,6 +7,7 @@ import { RecipeDetailScreen } from '../screens/RecipeDetailScreen';
 import { CookingStepScreen } from '../screens/CookingStepScreen';
 import { CreateRecipeScreen } from '../screens/CreateRecipeScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { MyRecipesScreen } from '../screens/MyRecipesScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import { useAppDispatch, useAppSelector } from '../redux/store';
@@ -63,6 +64,7 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen name="CookingStep" component={CookingStepScreen} />
           <Stack.Screen name="CreateRecipe" component={CreateRecipeScreen} />
           <Stack.Screen name="Profile" component={ProfileScreen} />
+          <Stack.Screen name="MyRecipes" component={MyRecipesScreen} />
         </>
       ) : (
         // Chưa đăng nhập

@@ -15,6 +15,8 @@ import {
   Trash2,
   UploadCloud,
   CheckCircle,
+  Clock,
+  Minus,
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -78,9 +80,7 @@ export const CreateRecipeScreen: React.FC = () => {
     }
   };
   const updateIngredient = (index: number, field: 'name' | 'amount', value: string) => {
-    const updated = [...ingredients];
-    updated[index][field] = value;
-    setIngredients(updated);
+    setIngredients(ingredients.map((ing, i) => (i === index ? { ...ing, [field]: value } : ing)));
   };
 
   const addStepField = () => {
@@ -96,9 +96,23 @@ export const CreateRecipeScreen: React.FC = () => {
     }
   };
   const updateStep = (index: number, instruction: string) => {
-    const updated = [...steps];
-    updated[index].instruction = instruction;
-    setSteps(updated);
+    setSteps(steps.map((st, i) => (i === index ? { ...st, instruction } : st)));
+  };
+  // Nhập thời gian (phút) cho từng bước: chỉ nhận chữ số, tối đa 999 phút
+  const updateStepDuration = (index: number, value: string) => {
+    const digits = value.replace(/[^0-9]/g, '').slice(0, 3);
+    const minutes = digits === '' ? 0 : parseInt(digits, 10);
+    setSteps(steps.map((st, i) => (i === index ? { ...st, duration_minutes: minutes } : st)));
+  };
+  // Nút +/- tăng giảm nhanh thời gian của bước
+  const adjustStepDuration = (index: number, delta: number) => {
+    setSteps(
+      steps.map((st, i) =>
+        i === index
+          ? { ...st, duration_minutes: Math.min(999, Math.max(1, (st.duration_minutes || 0) + delta)) }
+          : st
+      )
+    );
   };
 
   const handleSubmit = async () => {
@@ -132,7 +146,11 @@ export const CreateRecipeScreen: React.FC = () => {
         calories: parseInt(calories, 10) || 300,
         servings: parseInt(servings, 10) || 2,
         ingredients: validIngredients,
-        steps: validSteps,
+        steps: validSteps.map((st, idx) => ({
+          ...st,
+          step: idx + 1,
+          duration_minutes: st.duration_minutes > 0 ? st.duration_minutes : 5,
+        })),
         author_name: user?.fullName || 'Chef Huy',
         author_id: user?.id ?? null,
       });
@@ -451,44 +469,116 @@ export const CreateRecipeScreen: React.FC = () => {
               </Button>
             </XStack>
 
-            <YStack gap={10}>
+            <YStack gap={14}>
               {steps.map((st, idx) => (
-                <XStack key={idx} gap={8} alignItems="flex-start">
-                  <YStack
-                    width={26}
-                    height={26}
-                    borderRadius={13}
-                    backgroundColor="#ea580c"
-                    justifyContent="center"
-                    alignItems="center"
-                    marginTop={6}
-                  >
-                    <Text color="#ffffff" fontWeight="800" fontSize={11}>
-                      {st.step}
-                    </Text>
-                  </YStack>
-
-                  <Input
-                    flex={1}
-                    size="sm"
-                    placeholder={`Nội dung bước ${st.step}...`}
-                    placeholderTextColor={(isDarkMode ? '#64748b' : '#94a3b8') as any}
-                    value={st.instruction}
-                    onChangeText={(val) => updateStep(idx, val)}
-                    backgroundColor={isDarkMode ? '#0f172a' : '#f8fafc'}
-                    color={isDarkMode ? '#f8fafc' : '#0f172a'}
-                    borderColor={isDarkMode ? '#334155' : '#e2e8f0'}
-                  />
-
-                  {steps.length > 1 && (
-                    <TouchableOpacity
-                      style={{ marginTop: 8 }}
-                      onPress={() => removeStepField(idx)}
+                <YStack
+                  key={idx}
+                  gap={8}
+                  paddingBottom={idx < steps.length - 1 ? 14 : 0}
+                  borderBottomWidth={idx < steps.length - 1 ? 1 : 0}
+                  borderBottomColor={isDarkMode ? '#334155' : '#f1f5f9'}
+                >
+                  <XStack gap={8} alignItems="flex-start">
+                    <YStack
+                      width={26}
+                      height={26}
+                      borderRadius={13}
+                      backgroundColor="#ea580c"
+                      justifyContent="center"
+                      alignItems="center"
+                      marginTop={6}
                     >
-                      <Trash2 size={16} color="#ef4444" />
+                      <Text color="#ffffff" fontWeight="800" fontSize={11}>
+                        {st.step}
+                      </Text>
+                    </YStack>
+
+                    <Input
+                      flex={1}
+                      size="sm"
+                      placeholder={`Nội dung bước ${st.step}...`}
+                      placeholderTextColor={(isDarkMode ? '#64748b' : '#94a3b8') as any}
+                      value={st.instruction}
+                      onChangeText={(val) => updateStep(idx, val)}
+                      backgroundColor={isDarkMode ? '#0f172a' : '#f8fafc'}
+                      color={isDarkMode ? '#f8fafc' : '#0f172a'}
+                      borderColor={isDarkMode ? '#334155' : '#e2e8f0'}
+                    />
+
+                    {steps.length > 1 && (
+                      <TouchableOpacity
+                        style={{ marginTop: 8 }}
+                        onPress={() => removeStepField(idx)}
+                      >
+                        <Trash2 size={16} color="#ef4444" />
+                      </TouchableOpacity>
+                    )}
+                  </XStack>
+
+                  {/* Thời gian thực hiện của bước (dùng cho đồng hồ hẹn giờ khi nấu) */}
+                  <XStack alignItems="center" gap={8} marginLeft={34}>
+                    <Clock size={14} color="#ea580c" />
+                    <Text fontSize={12} fontWeight="600" color={isDarkMode ? '#94a3b8' : '#64748b'}>
+                      Thời gian:
+                    </Text>
+                    <TouchableOpacity
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 15,
+                        backgroundColor: isDarkMode ? '#0f172a' : '#f1f5f9',
+                        borderWidth: 1,
+                        borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                      }}
+                      onPress={() => adjustStepDuration(idx, -1)}
+                    >
+                      <Minus size={14} color={isDarkMode ? '#f8fafc' : '#0f172a'} />
                     </TouchableOpacity>
-                  )}
-                </XStack>
+                    <TextInput
+                      style={{
+                        width: 56,
+                        height: 34,
+                        textAlign: 'center',
+                        borderRadius: 10,
+                        borderWidth: 1,
+                        borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+                        backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc',
+                        color: isDarkMode ? '#f8fafc' : '#0f172a',
+                        fontSize: 14,
+                        fontWeight: '700',
+                        paddingVertical: 0,
+                        // outlineStyle chỉ có trên web
+                        outlineStyle: 'none',
+                      } as any}
+                      keyboardType="numeric"
+                      maxLength={3}
+                      value={st.duration_minutes ? String(st.duration_minutes) : ''}
+                      placeholder="5"
+                      placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
+                      onChangeText={(val) => updateStepDuration(idx, val)}
+                    />
+                    <TouchableOpacity
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 15,
+                        backgroundColor: isDarkMode ? '#431407' : '#ffedd5',
+                        borderWidth: 1,
+                        borderColor: isDarkMode ? '#9a3412' : '#fed7aa',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                      }}
+                      onPress={() => adjustStepDuration(idx, 1)}
+                    >
+                      <Plus size={14} color="#ea580c" />
+                    </TouchableOpacity>
+                    <Text fontSize={12} fontWeight="600" color={isDarkMode ? '#94a3b8' : '#64748b'}>
+                      phút
+                    </Text>
+                  </XStack>
+                </YStack>
               ))}
             </YStack>
           </Card>

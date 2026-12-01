@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ScrollView,
   TouchableOpacity,
@@ -27,28 +27,31 @@ import { createRecipe } from '../services/recipeService';
 import { useAppSelector } from '../redux/store';
 import { selectIsDarkMode } from '../redux/themeSlice';
 import { selectUser } from '../redux/authSlice';
-
-const SUGGESTED_INGREDIENTS = [
-  'Trứng gà',
-  'Cà chua',
-  'Thịt heo băm',
-  'Thịt bò',
-  'Ức gà',
-  'Đậu hũ',
-  'Hành lá',
-  'Khoai tây',
-  'Nấm hương',
-];
+import { selectFridgeItems } from '../redux/fridgeSlice';
 
 export const AIChefScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const isDarkMode = useAppSelector(selectIsDarkMode);
   const user = useAppSelector(selectUser);
+  const fridgeItems = useAppSelector(selectFridgeItems);
 
-  const [selectedIngredients, setSelectedIngredients] = useState<string[]>([
-    'Trứng gà',
-    'Cà chua',
-  ]);
+  // Gợi ý nhanh = đúng những thực phẩm đang có trong tủ lạnh (bỏ trùng tên, không phân biệt hoa thường).
+  // Tủ lạnh trống thì danh sách rỗng và phần gợi ý sẽ không hiện.
+  const fridgeSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const item of fridgeItems) {
+      const name = item.name.trim();
+      const key = name.toLowerCase();
+      if (name && !seen.has(key)) {
+        seen.add(key);
+        result.push(name);
+      }
+    }
+    return result;
+  }, [fridgeItems]);
+
+  const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [aiRecipes, setAiRecipes] = useState<Recipe[]>([]);
@@ -162,39 +165,43 @@ export const AIChefScreen: React.FC = () => {
             </Button>
           </XStack>
 
-          {/* Gợi ý nguyên liệu phổ biến */}
-          <Text fontSize={12} color={isDarkMode ? '#64748b' : '#94a3b8'} marginTop={12} marginBottom={8}>
-            Gợi ý nhanh trong tủ lạnh:
-          </Text>
-          <XStack flexWrap="wrap" gap={8}>
-            {SUGGESTED_INGREDIENTS.map((item) => {
-              const isSelected = selectedIngredients.includes(item);
-              return (
-                <TouchableOpacity
-                  key={item}
-                  onPress={() => handleToggleIngredient(item)}
-                  activeOpacity={0.7}
-                >
-                  <XStack
-                    paddingHorizontal={12}
-                    paddingVertical={6}
-                    borderRadius={16}
-                    backgroundColor={isSelected ? (isDarkMode ? '#7c2d12' : '#ffedd5') : (isDarkMode ? '#0f172a' : '#f1f5f9')}
-                    borderWidth={1}
-                    borderColor={isSelected ? '#ea580c' : (isDarkMode ? '#334155' : '#e2e8f0')}
+          {/* Gợi ý nhanh: chỉ hiện khi tủ lạnh có thực phẩm */}
+          {fridgeSuggestions.length > 0 && (
+            <>
+            <Text fontSize={12} color={isDarkMode ? '#64748b' : '#94a3b8'} marginTop={12} marginBottom={8}>
+              Gợi ý nhanh trong tủ lạnh:
+            </Text>
+            <XStack flexWrap="wrap" gap={8}>
+              {fridgeSuggestions.map((item) => {
+                const isSelected = selectedIngredients.includes(item);
+                return (
+                  <TouchableOpacity
+                    key={item}
+                    onPress={() => handleToggleIngredient(item)}
+                    activeOpacity={0.7}
                   >
-                    <Text
-                      fontSize={12}
-                      fontWeight="600"
-                      color={isSelected ? '#ea580c' : (isDarkMode ? '#cbd5e1' : '#475569')}
+                    <XStack
+                      paddingHorizontal={12}
+                      paddingVertical={6}
+                      borderRadius={16}
+                      backgroundColor={isSelected ? (isDarkMode ? '#7c2d12' : '#ffedd5') : (isDarkMode ? '#0f172a' : '#f1f5f9')}
+                      borderWidth={1}
+                      borderColor={isSelected ? '#ea580c' : (isDarkMode ? '#334155' : '#e2e8f0')}
                     >
-                      {item} {isSelected ? '✓' : '+'}
-                    </Text>
-                  </XStack>
-                </TouchableOpacity>
-              );
-            })}
-          </XStack>
+                      <Text
+                        fontSize={12}
+                        fontWeight="600"
+                        color={isSelected ? '#ea580c' : (isDarkMode ? '#cbd5e1' : '#475569')}
+                      >
+                        {item} {isSelected ? '✓' : '+'}
+                      </Text>
+                    </XStack>
+                  </TouchableOpacity>
+                );
+              })}
+            </XStack>
+            </>
+          )}
         </Card>
 
         {/* Danh sách nguyên liệu đã chọn */}
