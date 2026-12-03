@@ -11,25 +11,17 @@
 
 ## 🚀 HƯỚNG DẪN CÀI ĐẶT & CHẠY DỰ ÁN
 
-### 1. Khởi động ứng dụng trong môi trường phát triển:
-Mở terminal tại thư mục dự án `D:\LTDD_Prj` và chạy:
+### Khởi động ứng dụng trong môi trường phát triển:
+Mở terminal tại thư mục dự án và chạy:
 ```bash
 npx expo start
 ```
 - Màn hình terminal sẽ xuất hiện một **mã QR**.
-- Mở ứng dụng **Expo Go** trên điện thoại thật (tải miễn phí trên App Store / Google Play).
+- Mở ứng dụng **Expo Go** trên điện thoại thật.
 - Quét mã QR để mở app chạy trực tiếp trên điện thoại của bạn!
 
 ---
 
-### 2. Xuất file cài đặt APK (Phân phối qua Internet):
-Chạy lệnh EAS Build:
-```bash
-npx eas-cli build -p android --profile preview
-```
-Hệ thống Expo Cloud sẽ tự động biên dịch và tạo một đường link tải file `.apk`. Bạn gửi link này hoặc mã QR cho giảng viên tải về cài trực tiếp vào điện thoại.
-
----
 
 ## 🏗️ CẤU TRÚC THƯ MỤC DỰ ÁN (PROJECT ARCHITECTURE)
 
